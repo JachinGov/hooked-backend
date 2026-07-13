@@ -4,10 +4,12 @@ require("dotenv").config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// This allows your server to read JSON bodies sent from your React / Mobile apps
 app.use(express.json());
 
-// Your first endpoint / route
+const authRoutes = require("./routes/auth");
+
+app.use("/auth", authRoutes);
+
 app.get("/api/test", (req, res) => {
   res.json({ message: "Hello from the backend!" });
 });
