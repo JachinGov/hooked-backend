@@ -6,10 +6,12 @@ const db = require("../db");
 const router = express.Router();
 
 router.post("/signup", async (req, res) => {
-  const { email, password } = req.body;
+  const { name, email, password } = req.body;
 
   if (!email || !password) {
-    return res.status(400).json({ error: "Email and password are required" });
+    return res
+      .status(400)
+      .json({ error: "Name, email and password are required" });
   }
 
   try {
@@ -23,8 +25,8 @@ router.post("/signup", async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const result = await db.query(
-      "INSERT INTO users (email, password_hash, created_at) VALUES ($1, $2, NOW()) RETURNING id, email",
-      [email, passwordHash],
+      "INSERT INTO users (name, email, password_hash, created_at) VALUES ($1, $2, $3, NOW()) RETURNING id, name, email",
+      [name, email, passwordHash],
     );
     const user = result.rows[0];
 
@@ -65,7 +67,10 @@ router.post("/login", async (req, res) => {
       expiresIn: "7d",
     });
 
-    res.json({ token, user: { id: user.id, email: user.email } });
+    res.json({
+      token,
+      user: { id: user.id, name: user.name, email: user.email },
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Something went wrong" });
