@@ -9,10 +9,12 @@ app.use(express.json());
 const authRoutes = require("./routes/auth");
 const spotsRoutes = require("./routes/spots");
 const conditionsRoutes = require("./routes/conditions");
+const catchesRoutes = require("./routes/catches");
 
 app.use("/auth", authRoutes);
 app.use("/spots", spotsRoutes);
 app.use("/conditions", conditionsRoutes);
+app.use("/catches", catchesRoutes);
 
 app.get("/api/test", (req, res) => {
   res.json({ message: "Hello from the backend!" });
