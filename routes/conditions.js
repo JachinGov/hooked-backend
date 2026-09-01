@@ -17,10 +17,6 @@ router.get("/:spotId", verifyToken, async (req, res) => {
 
     console.log("Spot ID:", spotId);
 
-    // --------------------------------
-    // 1. Get spot from database
-    // --------------------------------
-
     const result = await db.query(
       `SELECT *
        FROM spots
@@ -39,51 +35,27 @@ router.get("/:spotId", verifyToken, async (req, res) => {
 
     console.log("Spot:", spot);
 
-    // --------------------------------
-    // 2. Get weather from Stormglass
-    // --------------------------------
-
     const weather = await getWeather(spot.latitude, spot.longitude);
 
     console.log("✅ Weather received");
-
-    // --------------------------------
-    // 3. Parse weather
-    // --------------------------------
 
     const conditions = parseWeather(weather);
 
     console.log("✅ Weather parsed:", conditions);
 
-    // --------------------------------
-    // 4. Calculate pressure trend
-    // --------------------------------
-
     const pressureTrend = getPressureTrend(weather.hours);
 
     console.log("✅ Pressure trend:", pressureTrend);
 
-    // --------------------------------
-    // 5. Get moon information
-    // --------------------------------
-
     const moon = getMoon(spot.latitude, spot.longitude);
 
     console.log("✅ Moon calculated:", moon);
-
-    // --------------------------------
-    // 6. Tide
-    // --------------------------------
     // Temporary until we add a tide service.
     // We are NOT calling a tide API yet.
 
     const tideState = "unknown";
 
     console.log("🌊 Tide state:", tideState);
-
-    // --------------------------------
-    // 7. Calculate fishing score
-    // --------------------------------
 
     const fishing = calculateScore(spot, {
       ...conditions,
@@ -96,10 +68,6 @@ router.get("/:spotId", verifyToken, async (req, res) => {
     });
 
     console.log("✅ Fishing score calculated:", fishing);
-
-    // --------------------------------
-    // 8. Send response to app
-    // --------------------------------
 
     res.json({
       score: fishing.score,

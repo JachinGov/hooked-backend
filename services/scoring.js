@@ -1,5 +1,3 @@
-// services/scoring.js
-
 function calculateFishingScore({
   pressure,
   pressureTrend,
@@ -8,10 +6,9 @@ function calculateFishingScore({
   moonIllumination,
   tideState,
 }) {
-  let score = 50; // start neutral
+  let score = 50;
   const reasons = [];
 
-  // Pressure (highest weight)
   if (pressureTrend === "stable" || pressureTrend === "falling_slowly") {
     score += 20;
     reasons.push("stable pressure");
@@ -20,14 +17,10 @@ function calculateFishingScore({
     reasons.push("rapidly rising pressure");
   }
 
-  // Tide (second highest weight, saltwater only)
   if (tideState === "moving") {
-    // within ~2hrs of a high/low
     score += 15;
     reasons.push("moving tide");
   }
-
-  // Wind
   if (windSpeed >= 5 && windSpeed <= 15) {
     score += 10;
     reasons.push("light winds");
@@ -35,16 +28,12 @@ function calculateFishingScore({
     score -= 15;
     reasons.push("strong winds");
   }
-
-  // Cloud cover
   if (cloudCover >= 40 && cloudCover <= 80) {
     score += 10;
     reasons.push("good cloud cover");
   }
 
-  // Moon phase (lowest weight)
-  const moonBoost = Math.abs(moonIllumination - 50) / 50; // closer to 0% or 100% = bigger boost
-  score += moonBoost * 5;
+  const moonBoost = Math.abs(moonIllumination - 50) / 50;
 
   score = Math.max(0, Math.min(100, Math.round(score)));
 

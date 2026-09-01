@@ -34,7 +34,7 @@ function parseTide(tides) {
   }
 
   return {
-    state: upcoming.type, // "high" or "low"
+    state: upcoming.type,
     next: upcoming.time,
   };
 }

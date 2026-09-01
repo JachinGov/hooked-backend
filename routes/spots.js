@@ -1,12 +1,11 @@
 const express = require("express");
 const db = require("../db");
-const verifyToken = require("../middleware/verifyToken"); // see Part 2
+const verifyToken = require("../middleware/verifyToken");
 const router = express.Router();
 
-// CREATE a spot
 router.post("/", verifyToken, async (req, res) => {
   const { name, latitude, longitude, water_type, notes } = req.body;
-  const userId = req.userId; // set by verifyToken middleware
+  const userId = req.userId;
 
   if (!name || latitude == null || longitude == null || !water_type) {
     return res
@@ -27,7 +26,6 @@ router.post("/", verifyToken, async (req, res) => {
   }
 });
 
-// LIST spots for the logged-in user
 router.get("/", verifyToken, async (req, res) => {
   try {
     const result = await db.query(
@@ -41,7 +39,43 @@ router.get("/", verifyToken, async (req, res) => {
   }
 });
 
-// GET one spot by id
+router.get("/favorite", verifyToken, async (req, res) => {
+  try {
+    const result = await db.query(
+      "SELECT * FROM spots WHERE user_id = $1 AND is_favorite = TRUE LIMIT 1",
+      [req.userId],
+    );
+    res.json(result.rows[0] || null);
+  } catch (err) {
+    console.error("Get favorite spot error:", err);
+    res.status(500).json({ error: "Could not fetch favorite spot" });
+  }
+});
+
+router.put("/:id/favorite", verifyToken, async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    await db.query("UPDATE spots SET is_favorite = FALSE WHERE user_id = $1", [
+      req.userId,
+    ]);
+
+    const result = await db.query(
+      "UPDATE spots SET is_favorite = TRUE WHERE id = $1 AND user_id = $2 RETURNING *",
+      [id, req.userId],
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Spot not found" });
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error("Error setting favorite spot:", err);
+    res.status(500).json({ error: "Could not set favorite spot" });
+  }
+});
+
 router.get("/:id", verifyToken, async (req, res) => {
   try {
     const result = await db.query(
@@ -55,6 +89,27 @@ router.get("/:id", verifyToken, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Could not fetch spot" });
+  }
+});
+
+router.delete("/:id", verifyToken, async (req, res) => {
+  const { id } = req.params;
+  const userId = req.userId;
+
+  try {
+    const result = await db.query(
+      "DELETE FROM spots WHERE id = $1 AND user_id = $2 RETURNING *",
+      [id, userId],
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Spot not found or unauthorized" });
+    }
+
+    res.json({ message: "Spot deleted successfully" });
+  } catch (err) {
+    console.error("Error deleting spot:", err);
+    res.status(500).json({ error: "Could not delete spot" });
   }
 });
 

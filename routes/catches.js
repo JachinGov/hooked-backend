@@ -4,7 +4,6 @@ const verifyToken = require("../middleware/verifyToken");
 
 const router = express.Router();
 
-// CREATE A CATCH
 router.post("/", verifyToken, async (req, res) => {
   try {
     const { spotId, species, weight, length, notes } = req.body;
@@ -15,10 +14,9 @@ router.post("/", verifyToken, async (req, res) => {
       });
     }
 
-    // Make sure the spot belongs to this user
     const spotResult = await db.query(
       `
-      SELECT *
+      SELECT id, name
       FROM spots
       WHERE id = $1
       AND user_id = $2
@@ -32,23 +30,27 @@ router.post("/", verifyToken, async (req, res) => {
       });
     }
 
+    const spotName = spotResult.rows[0].name;
+
     const result = await db.query(
       `
       INSERT INTO catches (
         user_id,
         spot_id,
+        spot_name,
         species,
         weight,
         length,
         caught_at,
         notes
       )
-      VALUES ($1, $2, $3, $4, $5, NOW(), $6)
+      VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
       RETURNING *
       `,
       [
         req.userId,
         spotId,
+        spotName,
         species,
         weight || null,
         length || null,
@@ -57,26 +59,20 @@ router.post("/", verifyToken, async (req, res) => {
     );
 
     console.log("🎣 Catch created:", result.rows[0]);
-
     res.status(201).json(result.rows[0]);
   } catch (err) {
     console.error("Create catch error:", err);
-
-    res.status(500).json({
-      error: "Could not save catch",
-    });
+    res.status(500).json({ error: "Could not save catch" });
   }
 });
 
-// GET ALL USER CATCHES
-// routes/catches.js
 router.get("/", verifyToken, async (req, res) => {
   try {
     const result = await db.query(
       `
       SELECT 
         catches.*,
-        spots.name AS spot_name
+        COALESCE(spots.name, catches.spot_name, 'Deleted spot') AS spot_name
       FROM catches
       LEFT JOIN spots 
         ON catches.spot_id::text = spots.id::text
